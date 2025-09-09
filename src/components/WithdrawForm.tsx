@@ -1,19 +1,37 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useWriteContract, useWaitForTransactionReceipt, useReadContract, useAccount } from 'wagmi';
 import { parseEther, formatEther } from 'viem';
 import { CONTRACT_ADDRESS, STAKING_CONTRACT_ABI } from '../lib/web3';
+import { useQueryClient } from '@tanstack/react-query';
+import { saveTransaction } from '../lib/transactionHistory';
 
 export function WithdrawForm() {
   const [amount, setAmount] = useState('');
   const { address } = useAccount();
+  const queryClient = useQueryClient();
   
   const { writeContract, data: hash, isPending } = useWriteContract();
   
-  const { isLoading: isConfirming } = useWaitForTransactionReceipt({
+  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
     hash,
   });
+
+  // Auto-refresh data after successful transaction
+  useEffect(() => {
+    if (isSuccess && hash) {
+      queryClient.invalidateQueries();
+      saveTransaction({
+        hash,
+        type: 'withdraw',
+        amount: amount,
+        timestamp: Date.now(),
+        status: 'completed'
+      });
+      setAmount('');
+    }
+  }, [isSuccess, queryClient, hash, amount]);
 
   // Get user details
   const { data: userDetails } = useReadContract({

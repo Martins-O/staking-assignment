@@ -2,6 +2,9 @@
 
 import { ConnectButton } from '@rainbow-me/rainbowkit';
 import { StakingInterface } from '../components/StakingInterface';
+import { TransactionHistory } from '../components/TransactionHistory';
+import { NotificationSystem } from '../components/NotificationSystem';
+import { DepositedTokens } from '../components/DepositedTokens';
 
 export default function Home() {
   return (
@@ -37,6 +40,15 @@ export default function Home() {
 
         {/* Main Content */}
         <StakingInterface />
+        
+        {/* Transaction History Button */}
+        <TransactionHistory />
+        
+        {/* Notification System */}
+        <NotificationSystem />
+        
+        {/* Floating Deposited Tokens */}
+        <DepositedTokens />
       </div>
     </div>
   );

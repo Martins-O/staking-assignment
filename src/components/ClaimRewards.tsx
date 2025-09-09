@@ -1,17 +1,34 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useWriteContract, useWaitForTransactionReceipt, useReadContract, useAccount } from 'wagmi';
 import { formatEther } from 'viem';
 import { CONTRACT_ADDRESS, STAKING_CONTRACT_ABI } from '../lib/web3';
+import { useQueryClient } from '@tanstack/react-query';
+import { saveTransaction } from '../lib/transactionHistory';
 
 export function ClaimRewards() {
   const { address } = useAccount();
+  const queryClient = useQueryClient();
   
   const { writeContract, data: hash, isPending } = useWriteContract();
   
-  const { isLoading: isConfirming } = useWaitForTransactionReceipt({
+  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
     hash,
   });
+
+  // Auto-refresh data after successful transaction
+  useEffect(() => {
+    if (isSuccess && hash) {
+      queryClient.invalidateQueries();
+      saveTransaction({
+        hash,
+        type: 'claim',
+        timestamp: Date.now(),
+        status: 'completed'
+      });
+    }
+  }, [isSuccess, queryClient, hash]);
 
   // Get pending rewards
   const { data: pendingRewards } = useReadContract({

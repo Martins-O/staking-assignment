@@ -1,25 +1,49 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useWriteContract, useWaitForTransactionReceipt, useReadContract, useAccount } from 'wagmi';
 import { parseEther, formatEther } from 'viem';
 import { CONTRACT_ADDRESS, STAKING_CONTRACT_ABI, ERC20_ABI } from '../lib/web3';
+import { useQueryClient } from '@tanstack/react-query';
+import { saveTransaction } from '../lib/transactionHistory';
 
 export function StakeForm() {
   const [amount, setAmount] = useState('');
   const [isApproving, setIsApproving] = useState(false);
   const { address } = useAccount();
+  const queryClient = useQueryClient();
   
   const { writeContract, data: hash, isPending } = useWriteContract();
   const { writeContract: approveContract, data: approveHash, isPending: isApprovePending } = useWriteContract();
   
-  const { isLoading: isConfirming } = useWaitForTransactionReceipt({
+  const { isLoading: isConfirming, isSuccess: isStakeSuccess } = useWaitForTransactionReceipt({
     hash,
   });
 
-  const { isLoading: isApproveConfirming } = useWaitForTransactionReceipt({
+  const { isLoading: isApproveConfirming, isSuccess: isApproveSuccess } = useWaitForTransactionReceipt({
     hash: approveHash,
   });
+
+  // Auto-refresh data after successful transactions
+  useEffect(() => {
+    if (isStakeSuccess || isApproveSuccess) {
+      // Invalidate all queries to refresh data
+      queryClient.invalidateQueries();
+      
+      // Save transaction to history
+      if (isStakeSuccess && hash) {
+        const transaction = {
+          hash,
+          type: 'stake',
+          amount: amount,
+          timestamp: Date.now(),
+          status: 'completed'
+        };
+        saveTransaction(transaction);
+        setAmount(''); // Clear form
+      }
+    }
+  }, [isStakeSuccess, isApproveSuccess, queryClient, hash, amount]);
 
   // Get staking token address
   const { data: stakingToken } = useReadContract({
