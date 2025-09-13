@@ -1,0 +1,117 @@
+type StakingProtocol @entity(immutable: false) {
+  id: ID!
+  stakingToken: Bytes!
+  totalStaked: BigInt!
+  currentRewardRate: BigInt!
+  totalUsers: BigInt!
+  totalRewardsPaid: BigInt!
+  createdAt: BigInt!
+  updatedAt: BigInt!
+}
+
+type User @entity(immutable: false) {
+  id: ID! # user address
+  stakedAmount: BigInt!
+  totalRewardsClaimed: BigInt!
+  totalStakes: BigInt!
+  totalWithdraws: BigInt!
+  lastStakeTimestamp: BigInt!
+  pendingRewards: BigInt!
+  createdAt: BigInt!
+  updatedAt: BigInt!
+  
+  # Relations
+  stakes: [Stake!]! @derivedFrom(field: "user")
+  withdrawals: [Withdrawal!]! @derivedFrom(field: "user")
+  rewardClaims: [RewardClaim!]! @derivedFrom(field: "user")
+  emergencyWithdrawals: [EmergencyWithdrawal!]! @derivedFrom(field: "user")
+}
+
+type Stake @entity(immutable: true) {
+  id: ID! # transaction hash + log index
+  user: User!
+  amount: BigInt!
+  timestamp: BigInt!
+  newTotalStaked: BigInt!
+  currentRewardRate: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+}
+
+type Withdrawal @entity(immutable: true) {
+  id: ID! # transaction hash + log index
+  user: User!
+  amount: BigInt!
+  timestamp: BigInt!
+  newTotalStaked: BigInt!
+  currentRewardRate: BigInt!
+  rewardsAccrued: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+}
+
+type RewardClaim @entity(immutable: true) {
+  id: ID! # transaction hash + log index
+  user: User!
+  amount: BigInt!
+  timestamp: BigInt!
+  newPendingRewards: BigInt!
+  totalStaked: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+}
+
+type EmergencyWithdrawal @entity(immutable: true) {
+  id: ID! # transaction hash + log index
+  user: User!
+  amount: BigInt!
+  penalty: BigInt!
+  timestamp: BigInt!
+  newTotalStaked: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+}
+
+type RewardRateUpdate @entity(immutable: true) {
+  id: ID! # transaction hash + log index
+  oldRate: BigInt!
+  newRate: BigInt!
+  timestamp: BigInt!
+  totalStaked: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+}
+
+type ProtocolEvent @entity(immutable: true) {
+  id: ID! # transaction hash + log index
+  type: String! # "STAKE", "WITHDRAW", "REWARD_CLAIM", "EMERGENCY_WITHDRAW", "RATE_UPDATE", "PAUSE", "UNPAUSE"
+  timestamp: BigInt!
+  blockNumber: BigInt!
+  transactionHash: Bytes!
+  user: Bytes # nullable for protocol-level events
+  amount: BigInt # nullable for non-amount events
+}
+
+type DailyProtocolStats @entity(immutable: false) {
+  id: ID! # date in format YYYY-MM-DD
+  date: BigInt!
+  totalStaked: BigInt!
+  totalUsers: BigInt!
+  dailyStakeVolume: BigInt!
+  dailyWithdrawVolume: BigInt!
+  dailyRewardsClaimed: BigInt!
+  averageRewardRate: BigInt!
+  newUsers: BigInt!
+  activeUsers: BigInt!
+}
+
+type HourlyProtocolStats @entity(immutable: false) {
+  id: ID! # timestamp rounded to hour
+  timestamp: BigInt!
+  totalStaked: BigInt!
+  currentRewardRate: BigInt!
+  hourlyStakeVolume: BigInt!
+  hourlyWithdrawVolume: BigInt!
+  hourlyRewardsClaimed: BigInt!
+  activeUsers: BigInt!
+}
